@@ -1,0 +1,15 @@
+[Unit]
+Description=Loki log aggregation system
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=loki
+Group=loki
+Type=simple
+ExecStart=/usr/local/bin/loki \
+  --config.file=/etc/loki/local-config.yaml
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

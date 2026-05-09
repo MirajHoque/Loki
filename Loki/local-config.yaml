@@ -1,0 +1,45 @@
+# AUTH disabled
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+
+# Configure ingestor component of loki
+ingester:
+  # controls how the ingester join the cluster
+  # register itself
+  # become active
+  # leaves cluster
+  # manages ring membership
+  lifecycler:
+    address: 127.0.0.1 # Network add ingester advertise to the cluster
+    ring: #how loki distributes logs across ingester
+      kvstore: #define where ring metadata is stored.
+        store: inmemory #ram
+      replication_factor: 1 # How many ingesters store a copy of each log stream
+  chunk_idle_period: 3m
+  max_chunk_age: 1h
+  wal: # crash proteciton mechanism(write ahead log)
+    dir: /var/lib/loki/wal
+
+# Define how logs are index and stored
+schema_config:
+  configs:
+    - from: 2020-10-24
+      store: tsdb # Define how the index is stored
+      object_store: filesystem # where logs chunk and index file is stored
+      schema: v13 # lokis internal storage schema version
+      index: # index specific setting
+        prefix: index_ # all index file will start with the name index_(folder)
+        period: 24h # how often a index file is created
+
+storage_config:
+  tsdb_shipper: # How loki store and manage index data
+    active_index_directory: /var/lib/loki/index # Where loki writes active index file
+    cache_location: /var/lib/loki/tsdb-cache # Cache for downloaded tsdb index file
+  filesystem: # How loki store actual logs chunks
+    directory: /var/lib/loki/chunks
+
+# Data lifecycle control
+limits_config:
+  retention_period: 0 # logs retention period

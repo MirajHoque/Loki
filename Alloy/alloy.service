@@ -1,0 +1,16 @@
+[Unit]
+Description=Grafana Alloy Collector
+Wants=network-online.target
+After=network-online.target
+After=loki.service
+
+[Service]
+User=alloy
+Group=alloy
+Type=simple
+WorkingDirectory=/var/lib/alloy
+ExecStart=/usr/local/bin/alloy run /etc/alloy/config.alloy
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,56 @@
+// ============================================
+//  STEP 1 — FIND THE LOG FILES
+// ============================================
+
+// local.file_match(file finder) : tells loki where to look for log files
+// It does NOT read them yet — just discovers them.
+local.file_match "ubuntu_logs" {
+  path_targets = [
+  // General System log files
+  { "__path__" = "/var/log/*.log", "job" = "var-logs" },
+
+  // Syslog - general system message from kernel, servies, daemon
+  // e.g systemd starting/stoping services, kernel message
+  { "__path__" = "/var/log/syslog", "job" = "syslog" },
+
+  // Auth logs - authentication related events
+  // e.g: SSH logins, failed login attempt
+
+  { "__path__" = "/var/log/auth.log", "job" = "auth-log" },
+
+]
+
+// How often alloy check for new or removed files matching
+sync_period = "5s"
+}
+
+// ============================================
+//   STEP 2 — READ AND TAIL THE LOG FILES
+// ============================================
+
+//loki.source.file(log reader): takes files list from local.file_match and tails them line by line
+// even new line written to this log file is picked up by alloy and forwared to the next step
+
+loki.source.file "log_scrape" {
+  targets = local.file_match.ubuntu_logs.targets
+
+  // only read new logs lines onwards
+  tail_from_end = true
+
+ // forward every log line to loki.write block below
+ forward_to = [loki.write.local_loki.receiver]
+}
+
+// ============================================
+//   STEP 3 — SEND LOGS TO LOKI
+// ============================================
+
+// loki.write(destination block)
+// receive logs line from loki.source.file and sends them to local loki instance over HTTP
+
+loki.write "local_loki" {
+  endpoint {
+  // local loki instance running on port 3100
+  url = "http://localhost:3100/loki/api/v1/push"
+}
+}
